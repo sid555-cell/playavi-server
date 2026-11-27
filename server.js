@@ -136,7 +136,7 @@ app.post("/api/register", (req, res) => {
     userName,
     phone: phone || "",
     password: hashedPassword,
-    balance: 50, // ₹50 Registration Bonus
+    balance: 0, // No registration bonus
     role: "user",
     status: "active",
     createdAt: new Date().toISOString(),
@@ -150,7 +150,7 @@ app.post("/api/register", (req, res) => {
 
   res.json({
     status: true,
-    message: "Registration successful! ₹50 bonus added.",
+    message: "Registration successful! Please deposit to start playing.",
     token,
     user: { id: newUser.id, userName: newUser.userName, balance: newUser.balance, role: newUser.role },
   });
@@ -445,7 +445,12 @@ app.post("/api/admin/settings", adminMiddleware, (req, res) => {
   if (upiId !== undefined) updates.upiId = upiId;
   if (upiName !== undefined) updates.upiName = upiName;
 
-  db.settings.updateOne({ id: "settings" }, updates);
+  let existing = db.settings.findOne({ id: "settings" });
+  if (!existing) {
+    db.settings.insert({ id: "settings", minBet: 10, maxBet: 10000, houseEdge: 4, botEnabled: true, botCount: 20, ...updates });
+  } else {
+    db.settings.updateOne({ id: "settings" }, updates);
+  }
   res.json({ status: true, message: "Settings updated successfully", settings: db.settings.findOne({ id: "settings" }) });
 });
 
